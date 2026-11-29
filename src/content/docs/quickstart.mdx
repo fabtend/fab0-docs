@@ -83,6 +83,8 @@ You need a GitHub account and Claude (claude.ai, or Claude Code in the desktop a
     - what starts a run: you, an agent, a GitHub event such as an issue labelled `Ready`, or another system's
       webhook;
     - each step, and who or what does it: an agent behind a URL, a Claude Code routine, or a person;
+    - the workers you already have: your skills, agents and plugins. Claude lists them with you and names them
+      in each step's `uses`; it never writes a worker's instructions for you;
     - each decision: who makes it, and where each answer leads;
     - what ends a run, as success and as failure.
 
@@ -122,6 +124,10 @@ You need a GitHub account and Claude (claude.ai, or Claude Code in the desktop a
 
 ## Next
 
-- [Concepts](/concepts/): pipelines, runs, steps, executors and signals.
+- [Concepts](/concepts/): pipelines, runs, steps, executors, workers and signals.
+- To build a whole factory, several lines that hand work to each other, or to adopt a set of agents and skills
+  you already have, say “build a factory”. Claude follows the guide's `factory` topic: it lists your workers,
+  agrees the map with you, binds each station, links the lines, and ends by reading the
+  [map](/concepts/#the-map).
 - To change your line, ask Claude to change the pipeline and put it again. Runs already started keep the
   version they began with; new runs take the new one.
