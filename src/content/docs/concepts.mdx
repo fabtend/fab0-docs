@@ -1,6 +1,6 @@
 ---
 title: Concepts
-description: The few ideas fab0 is built on, from the software factory to pipelines, runs, steps, executors and signals.
+description: The few ideas fab0 is built on, from the software factory to pipelines, runs, steps, executors, workers, signals and the map.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -98,6 +98,48 @@ A step can declare **`outputs`**, a JSON Schema for what it must report. fab0 ch
 never that the work exists, so for work that lives in a repository the step opens a pull request and the run
 waits for GitHub's own review and merge.
 
+## Workers
+
+A **worker** is whatever does a station's work: a skill, an agent or a plugin of yours, or a person. fab0 calls
+your workers by name and never writes one. A step names the workers it needs in **`uses`**:
+
+```yaml
+states:
+  spec:
+    run: spec-writer
+    uses:
+      skills: [write-spec]
+      agents: [spec-checker]
+      plugins: [tools@acme]
+    with: { label: Ready }
+    on: { done: review, failed: stopped }
+```
+
+- **`uses`** lists `skills`, `agents` and `plugins`, by the names your harness knows them by. fab0 hands the
+  names to the step and gives them no meaning.
+- The agent that takes the step loads each named worker before it starts. If one isn't available in its
+  session, it fails the step with a reason that names the missing worker, so the gap shows in the record
+  instead of being worked around.
+- **`with`** holds only the few facts the line knows, such as a label or a branch pattern. A worker's
+  instructions stay in the worker. A `with` over 2 KB gets the warning `with-large`.
+- Give the line one executor per role, such as `planner`, `builder` or `reviewer`, so the record names the
+  role that did each step.
+
+<Aside title="fab0 never writes a worker">
+	Claude, as fab0's Foreman, binds each station to a worker you chose or created. It never writes, rewrites
+	or shortens a worker's instructions. A station with no worker is reported to you as a gap to fill.
+</Aside>
+
+### The catalog
+
+A tenant can keep a **catalog of workers**: each worker's kind, its name and where it lives. It holds names and
+places only, never a worker's text. An admin puts the whole list at once, and any member can read it.
+
+With a catalog, a put warns `unknown-worker` for a name in a `uses` that the catalog lacks, so a misspelt or
+missing worker shows when the pipeline is put, not when a step runs. A tenant with no catalog gets no such
+warning. The agent's own check at the step is still the final word, because only its session knows what it
+really holds.
+
 ## Signals and decisions
 
 A **signal** is the only thing that moves a run: a name, an id, a payload and who sent it. A run moves when a
@@ -133,3 +175,22 @@ and the record names you for what it sends.
 fab0 keeps every signal, transition and attempt of every run, with the usage and cost its agents report and
 each attempt's duration as fab0 measured it. The **floor** is every active run of a tenant at once: what is
 running, what waits on whom, and what failed.
+
+## The map
+
+What the floor is for runs, the **map** is for the factory itself. Ask “how is my factory built?” and Claude
+reads it: every active pipeline of the tenant as one system.
+
+For each pipeline the map shows what starts it, or that it starts only as a child; the state a run begins at;
+each station with its role and the workers it names; and every transition, with its signal, where it leads, who
+may send it and on what condition. It also shows the edges between lines, where one pipeline starts another as
+a child. Claude can draw it as a diagram, and each arrow is a transition the map answered, so none is guessed.
+
+The map ends with findings. A finding refuses nothing; it points at something to look at:
+
+| Finding | What it means |
+| --- | --- |
+| `unstarted-line` | Nothing starts the pipeline, and no other line names it as a child. |
+| `no-worker` | A station runs a step and names no worker in `uses`. |
+| `unknown-worker` | A `uses` name is not in the tenant's catalog. |
+| `with-large` | A station's `with` is over 2 KB. |
