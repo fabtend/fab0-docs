@@ -1,15 +1,21 @@
 ---
 title: Quickstart
-description: Add the fab0 connector, say “set up fab0”, and finish your first run, all by chat.
+description: Add the fab0 connector, sign in with your email, make your first line with Claude, and finish a practice job.
 ---
 
 import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 
-You set up fab0 by talking to Claude. Nothing else is installed: the fab0 server carries its own guide, and
-Claude reads it and walks you through each step. This page shows what that walk looks like, so you know what
-to expect.
+You set up fab0 by talking to Claude. The fab0 server carries its own guide, and Claude reads it and walks you
+through. This page takes you from nothing to a finished **practice job**: a job you play through by hand to try
+your line.
 
-You need a GitHub account and Claude (claude.ai, or Claude Code in the desktop app or a terminal).
+You need:
+
+- an email address to sign in with;
+- Claude: claude.ai, or Claude Code in the desktop app or a terminal.
+
+Pick **Claude Code** if you want to start from a template. The stages of fab0's templates make files, and Claude
+Code can save them on your computer. On **claude.ai**, start with a short line that makes no files.
 
 <Steps>
 
@@ -20,10 +26,10 @@ You need a GitHub account and Claude (claude.ai, or Claude Code in the desktop a
     		Open **Settings → Connectors** and add a custom connector:
 
     		- **Name:** `fab0`
-    		- **URL:** `https://mcp.fab0.dev/mcp`
+    		- **URL:** `https://mcp.faboo.dev/mcp`
     		- Leave the OAuth fields empty.
 
-    		Press **Connect**. It switches the connector on and asks for no sign-in yet.
+    		Press **Connect**. This may not ask you to sign in yet.
     	</TabItem>
     	<TabItem label="Claude Code">
     		Install the fab0 plugin:
@@ -33,101 +39,206 @@ You need a GitHub account and Claude (claude.ai, or Claude Code in the desktop a
     		/plugin install fab0@fab0
     		```
 
-    		Or, without the plugin, add the same server from a terminal:
+    		Then start a new session, in an empty folder made for this try.
+
+    		Or, without the plugin, add the server from a terminal:
 
     		```bash
-    		claude mcp add --transport http fab0 https://mcp.fab0.dev/mcp
+    		claude mcp add --transport http fab0 https://mcp.faboo.dev/mcp
     		```
     	</TabItem>
     </Tabs>
 
+    fab0 can act outside the chat. Before you go on, read
+    [what it can do in your name](/concepts/#what-fab0-can-do-in-your-name), and check that Claude is set to ask
+    you before it uses fab0's tools.
+
 2. ### Say “set up fab0”
 
-    Claude answers as fab0's **Foreman**: the voice of fab0 in your conversation. It first tells you in a few
-    sentences what fab0 is and what setting it up involves, then goes one step at a time, and asks before every
-    call that changes something.
+    Claude says what fab0 is, then asks where you stand. The first call that needs to know who you are asks you to
+    sign in.
 
-    The Foreman decides nothing. Your pipeline says who is next, and the Foreman sends only what you ask for, as
-    you.
+3. ### Sign in with your email
 
-3. ### Sign in with GitHub
+    <Tabs syncKey="host">
+    	<TabItem label="claude.ai">
+    		The call is refused with “This connector requires authentication.” Open **Settings → Connectors** and
+    		connect fab0 again. If it shows as connected, disconnect it first.
+    	</TabItem>
+    	<TabItem label="Claude Code">
+    		In the desktop app, a card asks you to sign in. Press it. In a terminal, run `/mcp`, choose the `fab0`
+    		server and sign in. The plugin also adds a server named `fab0-step`. It is for workers, and you never
+    		sign in on it.
+    	</TabItem>
+    </Tabs>
 
-    The first call that needs to know who you are asks you to sign in:
+    A sign-in page opens in your browser. Enter your email, follow the page, and allow Claude to use fab0. WorkOS
+    AuthKit runs the sign-in, and fab0 holds no password of yours.
 
-    - **claude.ai:** the call is refused with “This connector requires authentication.” Open **Settings →
-      Connectors** and connect the fab0 connector again (disconnect it first if it shows as connected). fab0 asks
-      “Allow Claude to use fab0?”, then GitHub's sign-in opens.
-    - **Claude Code desktop app:** a card asks you to sign in. Press it.
-    - **Claude Code in a terminal:** run `/mcp`, choose the fab0 server and sign in.
+    Your first sign-in makes your **organization**, with you as its owner and one project, `default`. Go back to
+    the chat and say “go on”.
 
-    GitHub asks you to authorize fab0 to read your organizations and your role in each. fab0 reads that to find
-    the accounts you can use, and nothing else.
+4. ### Make your first line
 
-    <Aside>
-    	An organization that restricts OAuth Apps appears only once one of its owners approves fab0 in the
-    	organization's settings, under Third-party access.
-    </Aside>
+    A [line](/concepts/#lines-and-stages) says how one kind of job moves: its stages, who does each, and who
+    decides.
 
-4. ### Pick the account
+    <Tabs syncKey="host">
+    	<TabItem label="claude.ai">
+    		Say:
 
-    Your pipelines live in one GitHub account, your user account or an organization. fab0 calls it the
-    **tenant**. A first try is simplest in your own user account.
+    		> Make me a line with two stages. First I write a short post from an idea. Then I approve it, or ask for
+    		> changes and write it again. Keep the text in the job and make no files. Let me start it by asking.
 
-    Only an admin of the account puts pipelines and sets secrets: you, for your own user account, or an admin of
-    the organization. Other members can read runs, work their queue and send signals.
+    		Claude drafts the line and fab0 checks it. The result should be close to
+    		[this example](/concepts/#a-whole-line), which you can also paste into the chat.
+    	</TabItem>
+    	<TabItem label="Claude Code">
+    		Say:
 
-5. ### Describe your line
+    		> Show me fab0's templates, then help me set up the one for preparing a social post, with the one that
+    		> publishes it.
 
-    Tell Claude, in your own words, how the work should move:
+    		Claude asks the template's open questions, such as how long a post may wait for your approval. It also asks
+    		what to call your computer. “I don't know” takes the recommended answer. Choose to publish by hand.
 
-    - what starts a run: you, an agent, a GitHub event such as an issue labelled `Ready`, or another system's
-      webhook;
-    - each step, and who or what does it: an agent behind a URL, a Claude Code routine, or a person;
-    - the workers you already have: your skills, agents and plugins. Claude lists them with you and names them
-      in each step's `uses`; it never writes a worker's instructions for you;
-    - each decision: who makes it, and where each answer leads;
-    - what ends a run, as success and as failure.
+    		The template keeps files in a folder named `posts` and on fab0's own file store, the Shelf. Claude asks you
+    		about these first, then shows you the two lines.
+    	</TabItem>
+    </Tabs>
 
-    For a first run, ask for the **review-loop** recipe. It needs no secret, no agent and no GitHub: one step that
-    you work yourself, and a review that you decide.
+    Claude tells you in plain words what the line does. Ask for changes until it is right, then say yes, and Claude
+    saves it. fab0's guide tells Claude to wait for your yes. It is an instruction to Claude, not a lock in fab0.
 
-    Claude writes the pipeline, validates it until no error is left, shows it to you and says in a few lines what
-    it does. When you agree, it **puts** the pipeline, and it becomes the active version.
+    You may hear that a role has no worker key. A practice job where you play every stage needs none, so go on.
 
-6. ### Start a run and work it
+5. ### Start a practice job
 
-    Say “start a run”. Claude starts it and tells you what it waits on and on whom. Starting a run and taking its
-    step are two separate asks, so nothing more happens until you say so.
+    <Tabs syncKey="host">
+    	<TabItem label="claude.ai">
+    		Say:
 
-    With the review-loop recipe:
+    		> Start a practice job of my line where I play every stage by hand, with the idea “Three lessons from a
+    		> four-day week”.
+    	</TabItem>
+    	<TabItem label="Claude Code">
+    		Say:
 
-    1. Say “take the step”. Claude claims it from your queue, does the work with you, and completes it with a
-       short summary.
-    2. The run now waits in `review`. Say “approve it”, “ask for changes” or “reject it”. Changes send the run
-       back to the step for another visit.
+    		> Add the idea “Three lessons from a four-day week” to the inbox for my post line, and start it as a practice
+    		> job where I play every stage by hand.
+    	</TabItem>
+    </Tabs>
 
-7. ### Ask what's going on
+    Say “every stage”. Without those words, only the stages marked as publishing wait for you. The others go to
+    their real workers.
 
-    Ask “what's going on?” whenever you like. Claude reads the **floor**, every active run at once, and tells you
-    in plain words what is running, what waits on whom and what failed. Ask about one run to see its full record.
+    A practice job asks its questions in Claude alone. fab0 sends no email and posts to no webhook for it.
+
+6. ### Play it to the end
+
+    Ask “what is waiting on me?” whenever you are unsure what comes next.
+
+    <Tabs syncKey="host">
+    	<TabItem label="claude.ai">
+    		1. Say “take the first stage”. Write the post with Claude, then say “finish the stage with this text”.
+    		2. The job now waits for your approval. Say “ask for changes: make it shorter” to see a second round, or
+    		   “approve it”.
+    		3. After you approve, the job ends. Ask “how did the practice job go?” to see it.
+    	</TabItem>
+    	<TabItem label="Claude Code">
+    		1. Say “take the first stage”. Claude writes the two texts with you and saves them. Say when to finish the
+    		   stage.
+    		2. Say “take the next stage”. Any simple image will do as the infographic.
+    		3. The job waits for your approval. Say “approve it, to publish in five minutes”. The line needs a time, so
+    		   Claude sends one with your answer.
+    		4. The first job ends, and a second practice job starts and waits for that time. Then say “take the stage”.
+    		   Post nothing: finish it with a made-up link, and say that it was practice.
+    	</TabItem>
+    </Tabs>
+
+    That is a finished practice job.
+
+7. ### Tidy up, or go on to real work
+
+    <Tabs syncKey="host">
+    	<TabItem label="claude.ai">
+    		To do real work, say “start a job of my line” and give the idea. You take each stage as before.
+    	</TabItem>
+    	<TabItem label="Claude Code">
+    		<Aside type="caution" title="Your idea is still in the inbox">
+    			A practice job leaves its idea waiting. This template takes one idea from the inbox each working morning,
+    			so it would start yours as a real job. If you don't want that, say “drop that idea from the inbox”.
+    		</Aside>
+
+    		For real jobs, this line's writer and designer are agents on your computer. They need a
+    		[worker key](/concepts/#worker-keys), and a session that hands them their stages.
+    	</TabItem>
+    </Tabs>
 
 </Steps>
 
-## If your agents read untrusted input
+You can also open [app.faboo.dev](https://app.faboo.dev) and sign in with the same email. It shows what waits on
+you, your board, your lines and your settings.
 
-<Aside type="caution" title="One connector serves you and your routines">
-	Once you sign in on the fab0 connector from a claude.ai chat, your Claude Code routines carry your session,
-	and an agent could act as you by leaving its step id out. If your agents read issues or pages that anyone
-	can write, give your routines a second connector to the same URL, under another name, that is never signed
-	in. The Foreman tells you how.
-</Aside>
+## Troubleshooting
+
+### Signing in
+
+- **“This connector requires authentication.”** Connect fab0 again as in [step 3](#sign-in-with-your-email). In
+  Claude Code, run `/mcp` and choose `fab0`.
+- **The connector doesn't answer, or has other tools than this page describes.** Check its address. It is
+  `https://mcp.faboo.dev/mcp`. If yours is different, remove the connector and add it again. In Claude Code, run
+  `/plugin update fab0@fab0` and start a new session.
+- **Your lines are missing.** You may have signed in with another email, which made a new organization. Ask “who
+  am I in fab0?”, then sign in with the right one.
+- **You are refused as not being an admin.** Only an admin or the owner saves lines, sets secrets and makes worker
+  keys. Ask an admin of your organization.
+
+### A job that waits
+
+Ask “why is this job waiting?”. Claude reads the job and tells you what it waits for.
+
+| It waits for | What to do |
+| --- | --- |
+| you | Take the stage, or give your decision. |
+| another person | Ask them. Only the people the line names can answer. |
+| a worker | See [below](#a-stage-no-worker-takes). |
+| a time | Nothing. It goes on when the time comes. |
+| an event from another system | Check that the system sent it. fab0 doesn't go and look. |
+| you, at “Needs attention” | A stage failed or nobody answered in time. Ask what happened, then say “try again” or “stop it”. |
+
+If a line gives you no way on, you can cancel the job. A cancelled job can't be resumed.
+
+A new job can also be refused. On the Free plan a project has a [limit](https://app.faboo.dev/limits) on the jobs
+that are active at once. Finish or cancel one, then start again.
+
+### A stage no worker takes
+
+fab0 doesn't start workers on your computer. A stage in a worker queue waits until a worker asks for it, for a day
+unless the line says otherwise. Then the attempt fails. Check, in this order:
+
+1. **Is it a practice job?** If you meant to play every stage, cancel it and start one with the words “where I play
+   every stage by hand”.
+2. **Is there a worker key?** Ask “which worker keys do I have?”. The key must hold the stage's role, and the same
+   machine name as the line.
+3. **Is a worker running?** In Claude Code with the plugin, say “keep my fab0 jobs moving” and give the path of the
+   file that holds the key. A role with a command needs fab0's
+   [script worker](/concepts/#who-does-a-stage) running.
+4. **Did the stage fail instead?** Ask for the reason. A stage that names a skill or an agent fails when the worker
+   doesn't have it.
+
+## Get support
+
+Write to [hello@fab0.dev](mailto:hello@fab0.dev). Say what you asked, what happened and when. Never send a worker
+key, an API key, a secret or a link that fab0 emailed you.
+
+If a page here is wrong, [open an issue](https://github.com/fabtend/fab0-docs/issues). Issues are public.
+
+- [Privacy notice](https://fab0.dev/legal/privacy-policy)
+- [Terms and conditions](https://fab0.dev/legal/terms-and-conditions)
 
 ## Next
 
-- [Concepts](/concepts/): pipelines, runs, steps, executors, workers and signals.
-- To build a whole factory, several lines that hand work to each other, or to adopt a set of agents and skills
-  you already have, say “build a factory”. Claude follows the guide's `factory` topic: it lists your workers,
-  agrees the map with you, binds each station, links the lines, and ends by reading the
-  [map](/concepts/#the-map).
-- To change your line, ask Claude to change the pipeline and put it again. Runs already started keep the
-  version they began with; new runs take the new one.
+- [Concepts](/concepts/): lines, stages, jobs, ideas, roles and workers.
+- To change your line, tell Claude what to change. Jobs already started keep the version they began with. New jobs
+  take the new one.

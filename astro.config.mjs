@@ -8,7 +8,7 @@ export default defineConfig({
 	integrations: [
 		starlight({
 			title: 'fab0 docs',
-			description: 'How to run your software factory with fab0: connect it, describe your line, and start a run.',
+			description: 'How to use fab0: connect it, make a line with Claude, and start a job.',
 			logo: {
 				light: './src/assets/logo-light.svg',
 				dark: './src/assets/logo-dark.svg',
