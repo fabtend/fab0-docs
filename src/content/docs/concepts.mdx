@@ -1,196 +1,247 @@
 ---
 title: Concepts
-description: The few ideas fab0 is built on, from the software factory to pipelines, runs, steps, executors, workers, signals and the map.
+description: What fab0 is, its lines, stages, jobs, ideas, roles and workers, and what it can do in your name.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-## The software factory
+## What fab0 is
 
-A **software factory** produces software as a line: orders come in, fixed stations do the work, gates decide,
-and the line is written down, measured and improved. In an **AI software factory**, agents staff most of the
-stations and people stand at the gates.
+fab0 keeps multi-step work moving when no single chat can hold it. You describe how a job moves, such as idea,
+draft, picture, approval, publishing. fab0 keeps that as a **line** and moves each **job** along it.
 
-fab0 is the factory's controller and its ledger. It holds the line and where each piece of work stands on it,
-and it records everything that happened. You bring the workers: your agents, your services and your people.
+fab0 holds the order of work, where each job stands and the record of what happened. It runs no AI model and no
+code of yours. The work is done by the agents, scripts, services and people you choose.
 
-<Aside title="fab0 decides nothing">
-	fab0 never judges, approves, merges or labels your work, and never says how a step is done. A decision is a
-	state that waits for a signal, and your pipeline says who may send it.
-</Aside>
+It makes no decision of its own. People move a job, or the agents, events and time limits that its line names. When
+nobody answers a question in time, for example, the job goes where the line says.
 
-## Pipelines
+You use fab0 from your AI assistant, such as Claude, and from the web app at
+[app.faboo.dev](https://app.faboo.dev).
 
-A **pipeline** is your line, written down as a state machine in YAML. You don't need to write one by hand:
-describe your line to Claude and it writes, validates and puts the pipeline for you. It helps to know what is
-in one.
+## The words
+
+| Word | What it means |
+| --- | --- |
+| **organization** | Your account: its members, projects, secrets and plan. Your first sign-in makes one. |
+| **project** | One client or one product: its lines, jobs, ideas and files. |
+| **line** | How one kind of job moves, stage by stage. |
+| **stage** | One place on a line. It hands work to a worker, waits for a decision, an event or a time, starts another line, or ends the job. |
+| **job** | One piece of work moving through a line. |
+| **round** | One pass through a stage. Asking for changes starts another. |
+| **idea** | Work not started yet. Ideas wait in the project's inbox. |
+| **role** | The named seat a stage's work is sent to, such as “writer”. |
+| **worker** | Whoever does the work: a person, an agent, a script or a service. |
+| **Shelf** | fab0's own file store, one for each project. A line can keep files there or in a store of yours. |
+
+## Lines and stages
+
+You don't need to write a line yourself. Claude writes it with you, from a template or from your words, and fab0
+checks it. A line with an error can't become active.
+
+A **template** is a whole line with a few questions left open. fab0's library has templates for social posts, a
+weekly video and a software change. Ask “show me fab0's templates”. Reading them needs no sign-in.
+
+### A whole line
+
+A line is a YAML file. This one has a person write a short post, and the owner approve it:
 
 ```yaml
-# yaml-language-server: $schema=https://schema.fab0.dev/pipeline.v2.json
-version: 2
-name: review-loop
-description: One step, reviewed by a person, redone on changes.
-people: { reviewers: [octocat] }
+# yaml-language-server: $schema=https://schema.fab0.dev/pipeline.v3.json
+version: 3
+name: short-post
+title: Write a short post
+description: One short post, written from an idea and approved by a person.
 executors:
-  worker: { type: manual, by: [octocat] }
-start: [{ on: api }]
+  writer: { type: manual, by: [owner], title: Writer }
+start:
+  - { on: api, note: Someone asks for a post and gives the idea. }
 limits: { visits: 5 }
 states:
-  work:
-    run: worker
-    retries: 1
-    outputs: { type: object, required: [summary], properties: { summary: { type: string } } }
-    on: { done: review, failed: abandoned }
+  write:
+    title: Write the post
+    about: Write a short post from the idea. On a new round, follow the comment.
+    run: writer
+    timeout: 7d
+    outputs:
+      type: object
+      required: [post]
+      properties: { post: { type: string } }
+    on:
+      done: { to: review, note: The post is written. You are asked to approve it. }
+      failed: { to: stopped, note: The post was not written. The job stops. }
+      timeout: { to: stopped, note: Nobody wrote it in a week. The job stops. }
   review:
+    title: Your approval
     timeout: 7d
     on:
-      approve: { to: done, by: [reviewers] }
-      changes: { to: work, by: [reviewers] }
-      reject: { to: abandoned, by: [reviewers] }
-      timeout: abandoned
-  done: { end: succeeded }
-  abandoned: { end: failed }
+      approve: { to: approved, by: [owner], note: The post is accepted. }
+      changes: { to: write, by: [owner], note: Your comment goes back to the writer. }
+      timeout: { to: stopped, note: Nobody decided in a week. The job stops. }
+  approved: { end: succeeded, title: Approved }
+  stopped: { end: failed, title: Stopped }
 ```
 
 Reading it from the top:
 
-- **`executors`** names who works the steps. Here `worker` is a person's queue.
-- **`start`** says how runs begin. `on: api` means you, or an agent, start one by asking.
-- **`states`** is the line. The first state, `work`, runs the `worker` step; when it is `done`, the run moves to
-  `review`, which waits up to seven days for a reviewer to `approve`, ask for `changes` or `reject`.
-- **`limits`** caps the loop: `work` can be visited at most five times in one run.
+- **`executors`** are the roles. Here `writer` is a person's queue, and the organization's owner may take its work.
+- **`start`** says what starts a job. `on: api` means that you, or an agent, ask for one.
+- **`limits`** stops a loop. A job can enter each stage at most five times.
+- **`states`** are the stages. A job begins at the first. `run` names the role that does the work, and `on` says
+  where each result or decision leads.
+- **`outputs`** says what the stage must report. fab0 checks the shape of the report, not whether the work is good.
+- **`by`** names who may decide. **`timeout`** says how long the stage waits.
+- **`end`** ends the job.
 
-When a pipeline is **put**, it becomes its name's active version. A version is the hash of the pipeline's text,
-and a run keeps the version it started with for its whole life, so changing a pipeline never disturbs runs
-already under way. A put never deletes anything; a pipeline is retired only when you ask.
+To hand the writing to an agent later, you change the `writer` role. The rest of the line stays.
 
-In a repository, the convention is one pipeline per file, at `.fab0/pipelines/<name>.yml`. fab0 never reads
-your repository: what is put is what runs.
+### Where lines are kept
 
-## Runs, states and visits
+You save a line to fab0, and what you saved is what runs. If you keep lines in a repository, put each one at
+`.fab0/lines/<name>.yml`, and what the project's lines share at `.fab0/fab0.yml`. fab0 doesn't read your
+repository, so a changed file does nothing until you save it to fab0.
 
-A **run** is one execution of a pipeline. It is always in exactly one **state**, which either runs a step,
-waits for signals, or ends the run as `succeeded` or `failed`.
+fab0 keeps every valid version of a line. A job keeps the version it started with, and new jobs take the newest.
 
-Each entry into a state is a **visit**. A loop back, such as `changes` returning to `work`, starts a new visit
-with fresh attempts, and the step sees the payload of the signal that sent it back, so a reviewer's feedback
-travels with the loop.
+The schemas are public: [a line](https://schema.fab0.dev/pipeline.v3.json) and
+[a project file](https://schema.fab0.dev/project.v3.json).
 
-A run may have a **subject**: the outside thing it is about, such as a GitHub issue. A piece of work belongs to
-one active run at a time.
+## Jobs and ideas
 
-## Steps and executors
+A line says what starts its jobs: a person or an agent who asks, an idea from the inbox, a time, a file that was
+made or approved, another line, or an event from another system.
 
-A state with `run` fires a **step** at an **executor** when the run enters it. Each try of a step is an
-**attempt**, with its own deadline; `retries` says how many more attempts a visit gets.
+Add an **idea** to the inbox when you don't want to start it yet. You start it yourself, or the line takes the next
+one at a set time.
 
-| Executor | What happens |
+A **practice job** tries a line. You play by hand the stages marked as publishing, or every stage if you say so.
+Its questions are asked in your AI assistant alone. The stages you don't play go to their real workers, so say
+“every stage” when you want nothing to run.
+
+### Follow your jobs
+
+- **“What's going on?”** shows every active job, what each waits on, and what needs attention.
+- **“What is waiting on me?”** shows the stages you can take and the decisions you can make.
+- **“Show me the board”** shows jobs as cards, in the column of their stage.
+- **“How do my lines fit together?”** draws the map of your lines.
+
+fab0 keeps a record of each job: its stages and how long they took, its decisions and who made them, and the usage
+and cost that workers report. When a worker reports no cost, fab0 says it is unknown. Every member of your
+organization can read its jobs.
+
+## Who does a stage
+
+Each role says how its work reaches a worker:
+
+| The worker | How it gets the work | The role's `type` |
+| --- | --- | --- |
+| A person | The work waits in their queue until they take it. | `manual` |
+| An agent on your computer | It asks fab0 for work, with a worker key. | `queue` |
+| A script on your computer | fab0's script worker asks for the work and runs your command. | `queue` with a `command` |
+| A service | fab0 calls its address, with a secret you set. | `http` |
+| A Claude Code routine | fab0 starts the routine in the cloud, with a secret you set. | `claude-routine` |
+
+A stage can name the skills, agents and plugins its worker needs. fab0 tells an agent to load them before it starts,
+and to fail the stage if one is missing.
+
+The worker uses its own access. If a stage pushes code or publishes a post, it does so with your accounts and your
+credentials. fab0 gives it none.
+
+fab0 records what a worker reports. It doesn't judge it. If the result matters, add a stage where a person looks at
+it.
+
+### Worker keys
+
+A worker that asks for work needs a **worker key**. An admin makes it for one project, for the roles it may work
+and, if you like, one machine.
+
+- Make it in the web app, under **Settings → Workers**. The page shows it once. Save it in a private file, outside
+  your project's folder and any repository.
+- Claude can make one too. The key is then shown once in the chat that made it, and stays in that chat's history.
+- Whoever holds a key can take its roles' work until you revoke it. fab0 keeps only a hash of it.
+
+With the fab0 plugin in Claude Code, say “keep my fab0 jobs moving” and give the path of the key's file. That
+session hands each ready stage to a worker agent, and tells you when a decision needs you.
+
+The [script worker](https://mcp.faboo.dev/fab0-worker.mjs) is a small program you run on macOS or Linux, with
+Node 22 or later. It shows you each new command and runs it only after you accept it.
+
+### Agents that read untrusted text
+
+An agent may read an issue or a web page that anyone can write, and that text may try to steer it. Keep such an
+agent away from your own sign-in:
+
+- For a Claude Code routine, add a second connector at `https://mcp.faboo.dev/mcp/step` and give the routine only
+  that one. It asks for no sign-in. It works only the stage whose id it was given.
+- By default, a worker can work its own stage and nothing more. A line can also let a role read, start, move and
+  cancel the project's jobs, with `rights: runs`. Give that only to an agent whose input you trust.
+
+## Who may decide
+
+A stage that waits for a decision names who may make it: people by email, or by their role in the organization. A
+line can also let one of its agents decide, or a guest. If the line names nobody, any operator, admin or owner can
+decide, and so can an API key of your organization or an agent with `rights: runs`.
+
+| Member role | What it allows |
 | --- | --- |
-| `manual` | Nothing is sent. The step waits in the queue of the people the executor names. One of them claims it, works it, and completes or fails it. |
-| `http` | fab0 calls a URL you own, with a secret you set, and your service does the step. |
-| `claude-routine` | fab0 fires one of your Claude Code routines, which works the step in the cloud with fab0's tools. |
+| **approver** | Read the organization's jobs, and decide where a line names them. |
+| **operator** | Also start, move and cancel jobs, take stages, add ideas, and share files. |
+| **admin** | Also save lines, set secrets, make worker keys, and change the project's settings. |
+| **owner** | Also manage members and the plan, and delete a project or the organization. |
 
-fab0 runs no agent and no code of yours. A fire carries only a **step id**: a credential for that one attempt,
-which the worker uses to read the step, do it, and finish it with `complete` or `fail`. When the attempt ends,
-the step id stops working.
+fab0 can ask in your AI assistant, by email or through a webhook, as the line says. The first valid answer counts.
 
-A step can declare **`outputs`**, a JSON Schema for what it must report. fab0 checks the shape of the report,
-never that the work exists, so for work that lives in a repository the step opens a pull request and the run
-waits for GitHub's own review and merge.
+A **guest** is someone outside your organization. They answer by a link that fab0 emails them, and need no account.
 
-## Workers
+## What fab0 can do in your name
 
-A **worker** is whatever does a station's work: a skill, an agent or a plugin of yours, or a person. fab0 calls
-your workers by name and never writes one. A step names the workers it needs in **`uses`**:
+When you sign in, your AI assistant can use fab0's tools as you, within your member role. These tools can:
 
-```yaml
-states:
-  spec:
-    run: spec-writer
-    uses:
-      skills: [write-spec]
-      agents: [spec-checker]
-      plugins: [tools@acme]
-    with: { label: Ready }
-    on: { done: review, failed: stopped }
-```
+- **start, move and cancel jobs.** Each can lead to a stage that calls a service your line names, emails people or
+  posts to a webhook;
+- **email people**: a question to the people a line names, a notice that work is waiting, or a link to a file you
+  share;
+- **delete a project for good**, with its lines, jobs, ideas and the files on its Shelf. Only an owner can;
+- **retire a line**, so that no new job starts from it. Jobs already started go on;
+- **replace or remove smaller things**: drop an idea, replace a draft, a template, the project file or your list of
+  workers, or replace a file's earlier version where the line keeps one;
+- **change access**: make or revoke a worker key, and withdraw a link you shared.
 
-- **`uses`** lists `skills`, `agents` and `plugins`, by the names your harness knows them by. fab0 hands the
-  names to the step and gives them no meaning.
-- The agent that takes the step loads each named worker before it starts. If one isn't available in its
-  session, it fails the step with a reason that names the missing worker, so the gap shows in the record
-  instead of being worked around.
-- **`with`** holds only the few facts the line knows, such as a label or a branch pattern. A worker's
-  instructions stay in the worker. A `with` over 2 KB gets the warning `with-large`.
-- Give the line one executor per role, such as `planner`, `builder` or `reviewer`, so the record names the
-  role that did each step.
+No tool takes a payment.
 
-<Aside title="fab0 never writes a worker">
-	Claude, as fab0's Foreman, binds each station to a worker you chose or created. It never writes, rewrites
-	or shortens a worker's instructions. A station with no worker is reported to you as a gap to fill.
+<Aside type="caution" title="fab0 doesn't ask you again">
+	When your assistant calls a tool, fab0 does what it says. It adds no confirmation of its own. Your assistant
+	asks you first only as you have set it to. fab0's guide tells it to ask before a change, but that is an
+	instruction, not a lock. Keep the approval of tool calls on in your AI assistant.
 </Aside>
 
-### The catalog
+What can't be undone: a deleted project, a cancelled job, and whatever a worker did outside fab0.
 
-A tenant can keep a **catalog of workers**: each worker's kind, its name and where it lives. It holds names and
-places only, never a worker's text. An admin puts the whole list at once, and any member can read it.
+### Links that open without signing in
 
-With a catalog, a put warns `unknown-worker` for a name in a `uses` that the catalog lacks, so a misspelt or
-missing worker shows when the pipeline is put, not when a step runs. A tenant with no catalog gets no such
-warning. The agent's own check at the step is still the final word, because only its session knows what it
-really holds.
+A link that fab0 emails opens for **anyone who holds it**, with no sign-in. If it is forwarded, the next person can
+use it too.
 
-## Signals and decisions
+- A link to a decision gives that answer, after a page asks to confirm it. It stops working when the decision is
+  made, when the job moves on, or after 7 days.
+- A link to a file you share opens the file, and can let its holder approve it if you chose that. It lasts 7 days
+  unless you set another time, from an hour to 30 days. You can withdraw it sooner.
 
-A **signal** is the only thing that moves a run: a name, an id, a payload and who sent it. A run moves when a
-signal names a transition of its current state, and `by` says who may send it.
+### Secrets
 
-| Kind | Examples | Sent by |
-| --- | --- | --- |
-| Engine | `done`, `failed`, `timeout`, `children.done` | fab0, when a step finishes or a deadline passes |
-| GitHub | `github.pull_request.closed`, `github.issues.labeled` | GitHub's own events |
-| External | `ext.<source>.<name>` | another system, through a signed webhook |
-| Your own | `approve`, `changes`, `retry` | people and agents |
+A **secret** is a value fab0 needs to reach a service of yours, such as the token of an `http` role. A line holds
+the secret's name, never its value.
 
-A signal that names no transition of the current state is recorded with the reason and ignored, so a late or
-stray signal is harmless.
+An admin sets the value outside the chat: in the web app under **Settings → Secrets**, or from a terminal. No fab0
+tool takes or answers it, and fab0 never shows it again. It is kept encrypted, and used only with the address it was
+set for. Don't paste a secret into the chat. If you did, make a new one.
 
-## Tenants and people
+### What fab0 stores
 
-Your pipelines live in one GitHub account, a user or an organization: the **tenant**. Every member of it can
-read its runs, work their queue and send the signals they are allowed to. Only an admin puts pipelines and sets
-secrets.
+fab0 stores your lines, your jobs and their data, decisions and comments, ideas, members' emails and roles, the
+addresses you share with, the machine and folder that a worker's session names, your secrets, and the files saved to
+its Shelf. Files in your own stores stay there, and fab0 keeps their names and places.
 
-A **secret**, such as the token for an `http` executor, is stored by name and is write-only. You set it yourself,
-in a terminal; its value never passes through Claude.
-
-## The Foreman
-
-When you talk to fab0 through Claude, Claude plays the **Foreman**: it reads runs and tells you what it reads in
-plain words, writes pipelines with you, and sends only what you ask for, as you. It is not an actor of its own,
-and the record names you for what it sends.
-
-## The record
-
-fab0 keeps every signal, transition and attempt of every run, with the usage and cost its agents report and
-each attempt's duration as fab0 measured it. The **floor** is every active run of a tenant at once: what is
-running, what waits on whom, and what failed.
-
-## The map
-
-What the floor is for runs, the **map** is for the factory itself. Ask “how is my factory built?” and Claude
-reads it: every active pipeline of the tenant as one system.
-
-For each pipeline the map shows what starts it, or that it starts only as a child; the state a run begins at;
-each station with its role and the workers it names; and every transition, with its signal, where it leads, who
-may send it and on what condition. It also shows the edges between lines, where one pipeline starts another as
-a child. Claude can draw it as a diagram, and each arrow is a transition the map answered, so none is guessed.
-
-The map ends with findings. A finding refuses nothing; it points at something to look at:
-
-| Finding | What it means |
-| --- | --- |
-| `unstarted-line` | Nothing starts the pipeline, and no other line names it as a child. |
-| `no-worker` | A station runs a step and names no worker in `uses`. |
-| `unknown-worker` | A `uses` name is not in the tenant's catalog. |
-| `with-large` | A station's `with` is over 2 KB. |
+The [privacy notice](https://fab0.dev/legal/privacy-policy) says more, and the
+[terms and conditions](https://fab0.dev/legal/terms-and-conditions) apply to your use of fab0. For anything else,
+see [how to get support](/quickstart/#get-support).
