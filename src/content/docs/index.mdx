@@ -1,10 +1,10 @@
 ---
-title: fab0 documentation
-description: fab0 runs multi-step work across AI sessions, people and tools. Connect it, make a line with Claude, and try it with a practice job.
+title: Faboo documentation
+description: Write your repeated work down as a line, run it with Claude, decide at the gates, and read what each run took.
 template: splash
 hero:
-  title: Run multi-step work by chat
-  tagline: You describe how your work should move. fab0 keeps it as a line, hands each stage to the person, agent, script or service you chose, and shows where every job stands.
+  title: Run your work the same way each time
+  tagline: A line is the plan, written once. A run is one time through it. Your agent works the steps, you decide at the gates, and Faboo keeps the record.
   actions:
     - text: Quickstart
       link: /quickstart/
@@ -17,49 +17,48 @@ hero:
 
 import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-## What fab0 does
+## What Faboo does
 
 <CardGrid>
-	<Card title="You describe the line" icon="pencil">
-		Say what starts the work, who or what does each stage, and who decides. Claude writes it down as a line,
-		from a template or from your words, and fab0 checks it for errors.
+	<Card title="You have a line" icon="pencil">
+		Install a ready-made one from the [Library](https://app.faboo.dev/library), or make one with Claude in your own
+		words. It says the steps, how each is checked, and where you decide.
 	</Card>
-	<Card title="Your workers do the stages" icon="rocket">
-		A stage goes to a person, an agent, a script or a service that you chose. fab0 runs no AI model. The
-		work is done with your own accounts, on your own machines and services.
+	<Card title="Your agent works the steps" icon="rocket">
+		Claude does one step after another in your session, or gives a step to a sub-agent. Faboo runs no AI model. The
+		work is done with your own accounts, on your own computer and services.
 	</Card>
-	<Card title="You see where work stands" icon="list-format">
-		Ask "what's going on?" at any time. fab0 answers what is running, what waits on whom and what needs
-		attention. You can close the chat and pick the job up later.
+	<Card title="You decide at the gates" icon="approve-check">
+		At a gate Claude shows you what there is to judge, and stops. Approve it, or say what to change. Your answer and
+		your comment are kept with the run.
 	</Card>
-	<Card title="The line says who decides" icon="approve-check">
-		People decide, or the agents and time limits your line names. fab0 judges no work, and it records each
-		decision with who made it.
+	<Card title="You read the report" icon="list-format">
+		For each step: who did it, how its check went and how long the work took. Waiting time is counted apart. In Claude
+		Code you also see the tokens and tools.
 	</Card>
 </CardGrid>
 
 ## Before you connect it
 
-fab0 can act outside the chat. Moving a job can call a service, send an email or post to a webhook, and some
-tools delete things for good. fab0 adds no confirmation of its own to a tool call: your AI assistant asks you,
-as you have set it to. Read [what fab0 can do in your name](/concepts/#what-fab0-can-do-in-your-name).
+With Faboo connected, your AI assistant acts as you. It can start and cancel runs, send your decisions and change your
+lines. Read [what Faboo can do in your name](/concepts/#what-faboo-can-do-in-your-name).
 
 ## Start here
 
 <CardGrid>
 	<LinkCard
 		title="Quickstart"
-		description="Add the connector, sign in with your email, make a line and finish a practice job."
+		description="Install Faboo, sign in, get a line, and finish your first run."
 		href="/quickstart/"
 	/>
 	<LinkCard
 		title="Concepts"
-		description="Lines, stages, jobs, ideas, roles and workers, and what fab0 can do in your name."
+		description="Lines, steps, gates, runs, the record and the Library, and what Faboo can do in your name."
 		href="/concepts/"
 	/>
 	<LinkCard
 		title="Troubleshooting"
-		description="Signing in, a job that waits, a stage no worker takes, and how to get support."
+		description="Installing, signing in, a run that waits, a report with empty fields, and how to get support."
 		href="/quickstart/#troubleshooting"
 	/>
 </CardGrid>
