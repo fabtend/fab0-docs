@@ -7,12 +7,12 @@ export default defineConfig({
 	site: 'https://docs.fab0.dev',
 	integrations: [
 		starlight({
-			title: 'fab0 docs',
-			description: 'How to use fab0: connect it, make a line with Claude, and start a job.',
+			title: 'Faboo docs',
+			description: 'How to use Faboo: install it, get a line, run it with Claude, and read the report.',
 			logo: {
 				light: './src/assets/logo-light.svg',
 				dark: './src/assets/logo-dark.svg',
-				alt: 'fab0',
+				alt: 'Faboo',
 			},
 			favicon: '/favicon.svg',
 			head: [
@@ -32,7 +32,7 @@ export default defineConfig({
 			],
 			sidebar: [
 				{ label: 'Start here', items: [{ label: 'Quickstart', slug: 'quickstart' }] },
-				{ label: 'Understand fab0', items: [{ label: 'Concepts', slug: 'concepts' }] },
+				{ label: 'Understand Faboo', items: [{ label: 'Concepts', slug: 'concepts' }] },
 			],
 		}),
 	],

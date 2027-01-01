@@ -1,247 +1,307 @@
 ---
 title: Concepts
-description: What fab0 is, its lines, stages, jobs, ideas, roles and workers, and what it can do in your name.
+description: What Faboo is, its lines, steps, gates, runs and reports, the Library, and what it can do in your name.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-## What fab0 is
+## What Faboo is
 
-fab0 keeps multi-step work moving when no single chat can hold it. You describe how a job moves, such as idea,
-draft, picture, approval, publishing. fab0 keeps that as a **line** and moves each **job** along it.
+Faboo runs a piece of work the same way each time, and shows what happened. You write the work down once, as a
+**line**. Each time through it is a **run**. The run's record says who did what, how long it took and what it used.
 
-fab0 holds the order of work, where each job stands and the record of what happened. It runs no AI model and no
-code of yours. The work is done by the agents, scripts, services and people you choose.
+It is for any work that comes back and has two or more steps: a post, an article, a video, a change to your code.
 
-It makes no decision of its own. People move a job, or the agents, events and time limits that its line names. When
-nobody answers a question in time, for example, the job goes where the line says.
+Faboo says which step is next and keeps the record. It runs no AI model and no code of yours. Your agent does the
+steps, or the people, scripts and services your line names.
 
-You use fab0 from your AI assistant, such as Claude, and from the web app at
+It makes no decision of its own. You decide at the gates. When nobody answers in time, the run goes where the line says.
+
+You use Faboo from your AI tool, such as Claude Code or claude.ai, and from the web app at
 [app.faboo.dev](https://app.faboo.dev).
 
 ## The words
 
 | Word | What it means |
 | --- | --- |
-| **organization** | Your account: its members, projects, secrets and plan. Your first sign-in makes one. |
-| **project** | One client or one product: its lines, jobs, ideas and files. |
-| **line** | How one kind of job moves, stage by stage. |
-| **stage** | One place on a line. It hands work to a worker, waits for a decision, an event or a time, starts another line, or ends the job. |
-| **job** | One piece of work moving through a line. |
-| **round** | One pass through a stage. Asking for changes starts another. |
-| **idea** | Work not started yet. Ideas wait in the project's inbox. |
-| **role** | The named seat a stage's work is sent to, such as “writer”. |
-| **worker** | Whoever does the work: a person, an agent, a script or a service. |
-| **Shelf** | fab0's own file store, one for each project. A line can keep files there or in a store of yours. |
+| **organization** | Your account: its members, projects and plan. Your first sign-in makes one. |
+| **project** | One client or one product: its lines and runs. |
+| **line** | The plan for a piece of work, written once: its steps, their checks, and the gates. |
+| **step** | One piece of work on a line. Your agent does it, or you, or a worker the line names. |
+| **part** | A piece of a step that can be done beside the others, such as by a sub-agent. |
+| **check** | How whoever does a step tells that it is done well. |
+| **gate** | A place where the run stops for a person to decide. |
+| **run** | One time through a line. It has a title and a number, such as “weekly-post #12”. |
+| **round** | One pass through a step or a gate. Asking for changes starts another. |
+| **Library** | The ready-made lines you can install. |
+| **catalogue** | A public repository that holds lines. Anyone can make one. |
 
-## Lines and stages
+## Lines
 
-You don't need to write a line yourself. Claude writes it with you, from a template or from your words, and fab0
-checks it. A line with an error can't become active.
+A line is a folder in your project, `.faboo/lines/<name>/`:
 
-A **template** is a whole line with a few questions left open. fab0's library has templates for social posts, a
-weekly video and a software change. Ask “show me fab0's templates”. Reading them needs no sign-in.
+| File | What it holds |
+| --- | --- |
+| `line.yml` | the steps and the gates, and where each answer leads. Only this file is required. |
+| `card.yml` | the title, the version, what the line needs, and the settings you can choose |
+| `settings.yml` | what is your project's own: the line's id, your choices, and where the line came from |
+| `README.md` | what the line makes, for people |
+| `steps/<step>.md` | the instructions for a step |
+| `skills/`, `examples/` | skills and examples that the steps use |
 
-### A whole line
+You don't need to write these yourself. In Claude Code type `/faboo:build`, and Claude asks you one question at a time.
+It shows you the plan in plain words and saves nothing before you say yes. If your steps are written down already, such
+as in a `CLAUDE.md`, type `/faboo:convert` and the file's name.
 
-A line is a YAML file. This one has a person write a short post, and the owner approve it:
+On claude.ai there is no folder. Say what you want, and Claude saves the line to Faboo.
+
+### A small line
+
+This `line.yml` has your agent write a short post and check it, and you approve it:
 
 ```yaml
-# yaml-language-server: $schema=https://schema.fab0.dev/pipeline.v3.json
+# yaml-language-server: $schema=https://schema.faboo.dev/line.v3.json
 version: 3
 name: short-post
-title: Write a short post
-description: One short post, written from an idea and approved by a person.
 executors:
-  writer: { type: manual, by: [owner], title: Writer }
-start:
-  - { on: api, note: Someone asks for a post and gives the idea. }
+  agent: { type: session, title: Your agent }
+start: [{ on: api, note: Tell your agent what the post is about. }]
 limits: { visits: 5 }
 states:
   write:
     title: Write the post
-    about: Write a short post from the idea. On a new round, follow the comment.
-    run: writer
-    timeout: 7d
-    outputs:
-      type: object
-      required: [post]
-      properties: { post: { type: string } }
+    run: agent
+    check: { file: "The post is saved, and is under 200 words." }
     on:
-      done: { to: review, note: The post is written. You are asked to approve it. }
-      failed: { to: stopped, note: The post was not written. The job stops. }
-      timeout: { to: stopped, note: Nobody wrote it in a week. The job stops. }
+      done: { to: review, note: The post is written. It is checked next. }
+      failed: { to: stopped, note: There is no post. The run stops. }
   review:
+    title: Check the post
+    run: agent
+    check: { review: "Every fact is true, and nothing private is in the post." }
+    on:
+      done: { to: approval, note: The post is checked. You decide. }
+      failed: { to: stopped, note: The post couldn't be checked. The run stops. }
+  approval:
     title: Your approval
     timeout: 7d
     on:
-      approve: { to: approved, by: [owner], note: The post is accepted. }
-      changes: { to: write, by: [owner], note: Your comment goes back to the writer. }
-      timeout: { to: stopped, note: Nobody decided in a week. The job stops. }
-  approved: { end: succeeded, title: Approved }
+      approve: { to: ready, by: [owner], note: The post is good. }
+      changes: { to: write, by: [owner], note: Say what to change. }
+      timeout: { to: stopped, note: Nobody decided in a week. The run stops. }
+  ready: { end: succeeded, title: Ready }
   stopped: { end: failed, title: Stopped }
 ```
 
-Reading it from the top:
+Its `card.yml` needs two lines:
 
-- **`executors`** are the roles. Here `writer` is a person's queue, and the organization's owner may take its work.
-- **`start`** says what starts a job. `on: api` means that you, or an agent, ask for one.
-- **`limits`** stops a loop. A job can enter each stage at most five times.
-- **`states`** are the stages. A job begins at the first. `run` names the role that does the work, and `on` says
-  where each result or decision leads.
-- **`outputs`** says what the stage must report. fab0 checks the shape of the report, not whether the work is good.
-- **`by`** names who may decide. **`timeout`** says how long the stage waits.
-- **`end`** ends the job.
+```yaml
+title: Write a short post
+version: 1.0.0
+```
 
-To hand the writing to an agent later, you change the `writer` role. The rest of the line stays.
+Reading `line.yml` from the top:
 
-### Where lines are kept
+- **`executors`** says who does the steps. The type `session` is your own agent, in your session.
+- **`start`** says what starts a run. `on: api` means that you, or an agent, ask for one.
+- **`limits`** stops a loop. A run can enter each step at most five times.
+- **`states`** are the steps and the gates. A run begins at the first. `run` names who does the work, and `on` says where
+  each result or answer leads.
+- **`check`** says how to tell that the step is done well. Faboo doesn't run it. Your agent looks, and reports what it
+  found.
+- **`by`** names who may decide. **`timeout`** says how long the gate waits.
+- **`end`** ends the run.
 
-You save a line to fab0, and what you saved is what runs. If you keep lines in a repository, put each one at
-`.fab0/lines/<name>.yml`, and what the project's lines share at `.fab0/fab0.yml`. fab0 doesn't read your
-repository, so a changed file does nothing until you save it to fab0.
+### The version and the build
 
-fab0 keeps every valid version of a line. A job keeps the version it started with, and new jobs take the newest.
+The **version** in `card.yml` is set by the line's author. The **build** in `settings.yml` counts the changes your
+project made to that version. People read the two as “1.2.0 build 2”.
 
-The schemas are public: [a line](https://schema.fab0.dev/pipeline.v3.json) and
-[a project file](https://schema.fab0.dev/project.v3.json).
+Faboo runs the copy you saved, and compares no files. So whoever changes a line also raises its build and saves the
+folder. Claude does both when you ask it for a change. Each run records the version and the build it used.
 
-## Jobs and ideas
+Faboo keeps one copy of a line. A save replaces it, and no earlier copy is kept. A run that is open keeps the steps it
+began with. Keep your `.faboo` folder in git if you want its history.
 
-A line says what starts its jobs: a person or an agent who asks, an idea from the inbox, a time, a file that was
-made or approved, another line, or an event from another system.
+The formats are public, as JSON Schemas: [a line](https://schema.faboo.dev/line.v3.json) and
+[a card](https://schema.faboo.dev/card.v1.json).
 
-Add an **idea** to the inbox when you don't want to start it yet. You start it yourself, or the line takes the next
-one at a set time.
+## The Library
 
-A **practice job** tries a line. You play by hand the stages marked as publishing, or every stage if you say so.
-Its questions are asked in your AI assistant alone. The stages you don't play go to their real workers, so say
-“every stage” when you want nothing to run.
+The [Library](https://app.faboo.dev/library) shows ready-made lines. It opens without signing in. Press **Install** on a
+line, and copy the command into Claude Code.
 
-### Follow your jobs
+Lines are kept in public repositories on GitHub, called catalogues. Faboo's own is
+[fabtend/home](https://github.com/fabtend/home). An admin can add other catalogues for your organization.
 
-- **“What's going on?”** shows every active job, what each waits on, and what needs attention.
-- **“What is waiting on me?”** shows the stages you can take and the decisions you can make.
-- **“Show me the board”** shows jobs as cards, in the column of their stage.
-- **“How do my lines fit together?”** draws the map of your lines.
+- **Faboo's servers don't read a catalogue.** Your browser does, and your agent does when it installs a line. So GitHub
+  sees your IP address.
+- **“Reviewed” is for Faboo's own lines.** Nobody at Faboo has read a line from another catalogue. Before Claude installs
+  one, it shows you its files, scripts and commands, and waits for your yes. Read them: they tell your agent what to do
+  on your computer.
+- **An update is yours to start:** `/faboo:build update <name>`. It keeps your settings, and Claude asks before it
+  replaces a file you changed.
 
-fab0 keeps a record of each job: its stages and how long they took, its decisions and who made them, and the usage
-and cost that workers report. When a worker reports no cost, fab0 says it is unknown. Every member of your
-organization can read its jobs.
+To share a line of yours, tell Claude. It copies the line into a catalogue of your own, shows you what looks private, and
+makes nothing public before you say yes.
 
-## Who does a stage
+## Runs
 
-Each role says how its work reaches a worker:
+Type `/faboo:run` and the line's name, or say “run my post line”. Say what this run is about, and it gets that as its
+title.
 
-| The worker | How it gets the work | The role's `type` |
+Your agent does one step, reports it, and goes on to the next. At a gate it shows you what there is to judge, and stops.
+You answer in the chat or in the web app. If you answer in the web app, tell Claude to go on: the web app can't reach your
+session.
+
+A run keeps its place when you close the session. To go on later, type `/faboo:run` again. “What is waiting on me?”
+lists the runs that need you.
+
+### The report
+
+Each run has a report, in the web app under **Runs**, or in Claude when you ask for it.
+
+- **For each step:** who did it, its result, how its check went, and how long the work took.
+- **For each gate:** what was answered, by whom, and the comment.
+- **Work and waiting are two numbers.** Time the run waited is never added to the time it was worked on.
+- **Tokens and tools** are there when the run was done in Claude Code with the plugin.
+- **A cost** is there only when the service that did the work returned it.
+- **A value that nobody reported is empty.** It is never shown as 0, and never estimated.
+
+You can put two runs of a line side by side, such as one from before a change and one from after it. Or type
+`/faboo:improve <name>`: Claude reads the line's last ten finished runs with your comments, and proposes one change.
+
+Every member of your organization can read its runs.
+
+### What the plugin sends
+
+While Claude Code works on a run, the plugin sends Faboo names, times and numbers for each step: tokens by model, each
+tool's name with its calls, failures and time, when the work began and when it waited for you, Claude Code's version, and
+ids of the session and its sub-agents.
+
+It sends no prompt, no answer, no tool's input or output, no command, no file path and no key. It sends the figures
+itself, and Claude Code shows no permission prompt for it. To stop it, turn the plugin off with `/plugin`. That turns off
+its skills and its connection too.
+
+What Claude reports about a step is a separate thing. It can hold a link, a file's path or a few words about the result.
+
+## Who does a step
+
+Most lines need only your agent and you. A line can also give a step to others:
+
+| Who does it | How they get the work | The role's `type` |
 | --- | --- | --- |
-| A person | The work waits in their queue until they take it. | `manual` |
-| An agent on your computer | It asks fab0 for work, with a worker key. | `queue` |
-| A script on your computer | fab0's script worker asks for the work and runs your command. | `queue` with a `command` |
-| A service | fab0 calls its address, with a secret you set. | `http` |
-| A Claude Code routine | fab0 starts the routine in the cloud, with a secret you set. | `claude-routine` |
+| Your own agent | It works the run in your session. | `session` |
+| A person, by hand | They do it, and say when it is done. | `manual` |
+| An agent or a script elsewhere | It asks Faboo for work, with a worker key. | `queue` |
+| A service | Faboo calls its address, with a secret you set. | `http` |
+| A Claude Code routine | Faboo starts the routine in the cloud, with a secret you set. | `claude-routine` |
 
-A stage can name the skills, agents and plugins its worker needs. fab0 tells an agent to load them before it starts,
-and to fail the stage if one is missing.
+Whoever does a step uses their own access. If a step pushes code or publishes a post, it does so with your accounts.
+Faboo gives it none.
 
-The worker uses its own access. If a stage pushes code or publishes a post, it does so with your accounts and your
-credentials. fab0 gives it none.
-
-fab0 records what a worker reports. It doesn't judge it. If the result matters, add a stage where a person looks at
-it.
+Faboo records what is reported. It doesn't judge it. If a result matters, put a gate after it.
 
 ### Worker keys
 
-A worker that asks for work needs a **worker key**. An admin makes it for one project, for the roles it may work
-and, if you like, one machine.
+A worker that asks for work needs a **worker key**. An admin makes it for one project and for the roles it may work, in the
+web app under **Settings → Worker keys**. The page shows the key once. Save it in a private file, outside your project's
+folder and any repository. Whoever holds a key can take its roles' work until you revoke it.
 
-- Make it in the web app, under **Settings → Workers**. The page shows it once. Save it in a private file, outside
-  your project's folder and any repository.
-- Claude can make one too. The key is then shown once in the chat that made it, and stays in that chat's history.
-- Whoever holds a key can take its roles' work until you revoke it. fab0 keeps only a hash of it.
-
-With the fab0 plugin in Claude Code, say “keep my fab0 jobs moving” and give the path of the key's file. That
-session hands each ready stage to a worker agent, and tells you when a decision needs you.
-
-The [script worker](https://mcp.faboo.dev/fab0-worker.mjs) is a small program you run on macOS or Linux, with
-Node 22 or later. It shows you each new command and runs it only after you accept it.
+The [script worker](https://mcp.faboo.dev/faboo-worker.mjs) is a small program for macOS and Linux, with Node 22 or later.
+It runs a command of yours for each step, with no AI model. It shows you each new command, and runs it only after you
+accept it.
 
 ### Agents that read untrusted text
 
-An agent may read an issue or a web page that anyone can write, and that text may try to steer it. Keep such an
-agent away from your own sign-in:
+An agent may read an issue or a web page that anyone can write, and that text may try to steer it. Keep such an agent
+away from your own sign-in. Give a routine or a worker one connector of its own, `https://mcp.faboo.dev/mcp/step`, and no
+other Faboo connector. Nobody signs in there. The agent works only the step it was given.
 
-- For a Claude Code routine, add a second connector at `https://mcp.faboo.dev/mcp/step` and give the routine only
-  that one. It asks for no sign-in. It works only the stage whose id it was given.
-- By default, a worker can work its own stage and nothing more. A line can also let a role read, start, move and
-  cancel the project's jobs, with `rights: runs`. Give that only to an agent whose input you trust.
+A line can let a role do more, with `rights: runs`: read, start, move and cancel the project's runs. Give that only to an
+agent whose input you trust.
+
+## The addresses
+
+Each address lists its own tools. Add the second only when you need it.
+
+| Address | For |
+| --- | --- |
+| `https://mcp.faboo.dev/mcp` | Lines and runs: 13 tools. The plugin uses this one. |
+| `https://mcp.faboo.dev/mcp/all` | Every tool: also boards, the inbox, stored files, templates and worker keys. Add it as a second connector, and sign in on it. |
+| `https://mcp.faboo.dev/mcp/step` | Workers and routines. Nobody signs in there. |
 
 ## Who may decide
 
-A stage that waits for a decision names who may make it: people by email, or by their role in the organization. A
-line can also let one of its agents decide, or a guest. If the line names nobody, any operator, admin or owner can
-decide, and so can an API key of your organization or an agent with `rights: runs`.
+A gate names who may answer it: people by email, or by their role in the organization. If the line names nobody, any
+operator, admin or owner can answer, and so can an API key of your organization or an agent with `rights: runs`.
 
 | Member role | What it allows |
 | --- | --- |
-| **approver** | Read the organization's jobs, and decide where a line names them. |
-| **operator** | Also start, move and cancel jobs, take stages, add ideas, and share files. |
-| **admin** | Also save lines, set secrets, make worker keys, and change the project's settings. |
+| **approver** | Read the organization's runs, and decide where a line names them. |
+| **operator** | Also start and cancel runs, work their steps, and share files. |
+| **admin** | Also save lines, set secrets, make worker keys, and choose the catalogues. |
 | **owner** | Also manage members and the plan, and delete a project or the organization. |
 
-fab0 can ask in your AI assistant, by email or through a webhook, as the line says. The first valid answer counts.
+A line can also ask by email or through a webhook. A **guest** is someone outside your organization. They answer by a link
+that Faboo emails them, and need no account.
 
-A **guest** is someone outside your organization. They answer by a link that fab0 emails them, and need no account.
+## What Faboo can do in your name
 
-## What fab0 can do in your name
+When you sign in, your AI assistant can use Faboo's tools as you, within your member role.
 
-When you sign in, your AI assistant can use fab0's tools as you, within your member role. These tools can:
+With `https://mcp.faboo.dev/mcp`, which the plugin uses, it can:
 
-- **start, move and cancel jobs.** Each can lead to a stage that calls a service your line names, emails people or
-  posts to a webhook;
-- **email people**: a question to the people a line names, a notice that work is waiting, or a link to a file you
-  share;
-- **delete a project for good**, with its lines, jobs, ideas and the files on its Shelf. Only an owner can;
-- **retire a line**, so that no new job starts from it. Jobs already started go on;
-- **replace or remove smaller things**: drop an idea, replace a draft, a template, the project file or your list of
-  workers, or replace a file's earlier version where the line keeps one;
-- **change access**: make or revoke a worker key, and withdraw a link you shared.
+- **start and cancel runs.** A run can reach a step that calls a service your line names, emails people or posts to a
+  webhook;
+- **report steps, and send your decision at a gate;**
+- **save a line.** The save replaces the copy Faboo has, and no earlier copy is kept;
+- **make a project, and change its project file.**
+
+With `https://mcp.faboo.dev/mcp/all` it can also:
+
+- **delete a project for good,** with its lines, runs, ideas and the files on its Shelf. Only an owner can;
+- **remove a line,** so that no new run starts from it;
+- **email people** a link to a file you share;
+- **make or revoke a worker key,** and replace or remove smaller things, such as an idea or a template.
 
 No tool takes a payment.
 
-<Aside type="caution" title="fab0 doesn't ask you again">
-	When your assistant calls a tool, fab0 does what it says. It adds no confirmation of its own. Your assistant
-	asks you first only as you have set it to. fab0's guide tells it to ask before a change, but that is an
-	instruction, not a lock. Keep the approval of tool calls on in your AI assistant.
+<Aside type="caution" title="Keep the approval of tool calls on">
+	When your assistant calls a tool, Faboo does what it says. In Claude Code the plugin has Claude Code ask you before each
+	decision at a gate is sent. For every other call, and in every other AI tool, you are asked only as you have set it.
+	Faboo's guide tells your assistant to ask before a change, but that is an instruction, not a lock. Faboo can't prove
+	that a person said yes.
 </Aside>
 
-What can't be undone: a deleted project, a cancelled job, and whatever a worker did outside fab0.
+What can't be undone: a cancelled run, a deleted project, and whatever a step did outside Faboo.
 
 ### Links that open without signing in
 
-A link that fab0 emails opens for **anyone who holds it**, with no sign-in. If it is forwarded, the next person can
-use it too.
+A link that Faboo emails opens for **anyone who holds it**, with no sign-in. If it is forwarded, the next person can use
+it too.
 
-- A link to a decision gives that answer, after a page asks to confirm it. It stops working when the decision is
-  made, when the job moves on, or after 7 days.
-- A link to a file you share opens the file, and can let its holder approve it if you chose that. It lasts 7 days
-  unless you set another time, from an hour to 30 days. You can withdraw it sooner.
+- A link to a decision gives that answer, after a page asks to confirm it. It stops working when the decision is made,
+  when the run moves on, or after 7 days.
+- A link to a file you share opens the file, and can let its holder approve it if you chose that. It lasts 7 days unless
+  you set another time, from an hour to 30 days. You can withdraw it sooner.
 
 ### Secrets
 
-A **secret** is a value fab0 needs to reach a service of yours, such as the token of an `http` role. A line holds
-the secret's name, never its value.
+A **secret** is a value Faboo needs to reach a service of yours, such as the token of an `http` role. A line holds the
+secret's name, never its value. Lines that only you and your agent work need none.
 
-An admin sets the value outside the chat: in the web app under **Settings → Secrets**, or from a terminal. No fab0
-tool takes or answers it, and fab0 never shows it again. It is kept encrypted, and used only with the address it was
-set for. Don't paste a secret into the chat. If you did, make a new one.
+An admin sets the value outside the chat: in the web app under **Settings → Secrets**, or from a terminal. No Faboo tool
+takes or answers it, and Faboo never shows it again. It is kept encrypted, and used only with the address it was set for.
+Don't paste a secret into the chat, or put one in a line's files. If you did, make a new one.
 
-### What fab0 stores
+### What Faboo stores
 
-fab0 stores your lines, your jobs and their data, decisions and comments, ideas, members' emails and roles, the
-addresses you share with, the machine and folder that a worker's session names, your secrets, and the files saved to
-its Shelf. Files in your own stores stay there, and fab0 keeps their names and places.
+Faboo stores your lines with all their files, your runs with what was reported in them, decisions and comments, the
+catalogues your organization added, members' emails and roles, and your secrets. If you use the other tools, it also stores
+ideas, the addresses you share with, the machine and folder that a worker's session names, and the files saved to its
+Shelf. Files in your own folders and stores stay there.
 
 The [privacy notice](https://fab0.dev/legal/privacy-policy) says more, and the
-[terms and conditions](https://fab0.dev/legal/terms-and-conditions) apply to your use of fab0. For anything else,
-see [how to get support](/quickstart/#get-support).
+[terms and conditions](https://fab0.dev/legal/terms-and-conditions) apply to your use of Faboo. For anything else, see
+[how to get support](/quickstart/#get-support).
