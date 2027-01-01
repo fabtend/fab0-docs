@@ -34,6 +34,10 @@ Claude Code is the better start. Its plugin also measures the tokens and tools o
     		claude plugin install faboo --marketplace fabtend/claude-plugin
     		```
 
+    		Claude Code may warn that “a hook may approve or rewrite every tool call before you're asked”, and that it
+    		couldn't check what the hook does. Faboo's hook never approves or rewrites a call: it notes that you were asked,
+    		so that the wait can be counted, and makes Claude Code ask you before a decision at a gate is sent.
+
     		Then start a new session, in a folder where the line and the post may be kept. An empty folder is fine.
 
     		To measure a run, the plugin needs Claude Code 2.1.287 or later. Run `claude --version` to see yours.
